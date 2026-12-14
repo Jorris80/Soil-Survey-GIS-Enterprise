@@ -248,6 +248,32 @@
   html[data-tema="gelap"] .leaflet-bar a{background:var(--surface);color:var(--teks);border-color:var(--garis)}
   html[data-tema="gelap"] .leaflet-control-attribution{background:rgba(18,26,22,.8);color:var(--redup)}
   #rptModal .rpt-bar{background:var(--aksen)!important}
+  /* Kontrol peta mengambang */
+  .peta-kontrol{position:absolute;right:10px;top:12px;z-index:1000;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .peta-kontrol .pk{width:44px;height:44px;border-radius:12px;border:1px solid var(--garis2);background:var(--surface);color:var(--teks);box-shadow:var(--bayang-2);display:grid;place-items:center;cursor:pointer;padding:0}
+  .peta-kontrol .pk:hover{border-color:var(--aksen)}
+  .peta-kontrol .pk.on{background:#2563eb;color:#fff;border-color:#2563eb}
+  .peta-kontrol .pk-sep{height:2px}
+  .peta-kontrol .pk-isi{width:auto;min-width:44px;height:44px;padding:0 12px;display:flex;gap:6px;background:var(--aksen);color:var(--aksen-tx);border-color:var(--aksen);font-weight:800;font-size:12.5px}
+  .peta-kontrol .pk-isi .pk-ic{font-size:19px;line-height:1}
+  .peta-kontrol .pk-prof{background:#8a4b2a;border-color:#8a4b2a;color:#fff}
+  .peta-silang{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:900;pointer-events:none;display:none}
+  .peta-silang.on{display:block}
+  .peta-silang::before,.peta-silang::after{content:"";position:absolute;background:#e11d48;box-shadow:0 0 0 1.5px #fff}
+  .peta-silang::before{left:22px;top:0;width:2px;height:46px}.peta-silang::after{top:22px;left:0;height:2px;width:46px}
+  .peta-silang span{position:absolute;left:17px;top:17px;width:12px;height:12px;border-radius:50%;border:2px solid #e11d48;box-shadow:0 0 0 1.5px #fff}
+  .peta-pilih{position:absolute;left:10px;right:66px;bottom:24px;z-index:1000;background:var(--surface);color:var(--teks);border:1px solid var(--garis);border-radius:14px;box-shadow:var(--bayang-2);padding:12px;display:none;max-width:520px}
+  .peta-pilih.on{display:block}
+  .pp-judul{font-weight:800;font-size:13.5px}.pp-ket{font-size:11.5px;color:var(--redup);margin:2px 0 8px}
+  .pp-aksi{display:flex;flex-wrap:wrap;gap:6px}.pp-koor{font-size:11px;color:var(--teks2);margin-top:8px;font-family:ui-monospace,monospace}
+  .peta-zoom{position:absolute;right:62px;top:12px;z-index:1001;width:min(300px,calc(100% - 80px));max-height:calc(100% - 24px);overflow:auto;background:var(--surface);color:var(--teks);border:1px solid var(--garis);border-radius:14px;box-shadow:var(--bayang-2);padding:6px;display:none}
+  .peta-zoom.on{display:block}
+  .pz-judul{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 6px;font-weight:800;font-size:12.5px}
+  .pz-it{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;border-radius:9px;padding:7px 8px;cursor:pointer;color:inherit}
+  .pz-it:hover:not(:disabled){background:var(--surface2)}.pz-it:disabled{opacity:.45;cursor:default}
+  .pz-ic{width:20px;text-align:center;font-size:15px;flex:none}.pz-tx{display:flex;flex-direction:column;min-width:0;font-size:12.5px}
+  .pz-tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pz-tx span{font-size:10.5px;color:var(--redup)}
+  @media(max-width:600px){.peta-pilih{right:10px;bottom:70px}.peta-kontrol .pk-isi .pk-l{display:none}.peta-kontrol .pk-isi{width:44px;padding:0;justify-content:center}}
   @media print{.no-print{display:none!important}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -288,7 +314,7 @@ var OPSI = {"fisiografi": ["Aluvial (< 10m)", "Teras (< 10 m)", "Plain (0 - 50 m
 /* ===== IDENTITAS & VERSI APLIKASI ===== */
 var APP = {
   nama: "Soil Survey GIS",
-  versi: "2.1.0",
+  versi: "2.2.0",
   build: "2026-12-14",
   penyedia: "",            // diisi penyedia: nama badan usaha
   kontak: "",              // diisi penyedia: email / WhatsApp dukungan
@@ -1794,7 +1820,7 @@ function viewMap(){
       '</div>'+
     '</div>'+
     '<div id="gisPanel" style="display:none;padding:0 14px 10px">'+gisPanelHTML()+'</div>'+
-    '<div id="mapWrap" style="position:relative"><div id="map" style="height:420px;border-radius:0;border:none;border-top:1px solid var(--garis)"></div></div>'+
+    '<div id="mapWrap" style="position:relative"><div id="map" style="height:'+TINGGI_PETA+';border-radius:0;border:none;border-top:1px solid var(--garis)"></div>'+kontrolPetaHTML()+'</div>'+
   '</div>';
 }
 function gisPanelHTML(){
@@ -1806,7 +1832,7 @@ function gisPanelHTML(){
         (x.info?'<br/><span style="font-size:9px;color:var(--redup)">'+esc(x.info)+'</span>':'')+
         (x.galat?'<br/><span style="font-size:9px;color:var(--err-tx)">'+esc(x.galat)+'</span>':'')+'</span>'+
       '<span style="white-space:nowrap">'+(x.type==="pmtiles"&&x.url&&!x.offline?'<a href="#" title="Unduh untuk offline" onclick="unduhPmtiles('+i+');return false">⬇️</a> ':'')+
-        '<input type="checkbox" '+(x.on?"checked":"")+' onchange="toggleExtra('+i+',this.checked)" style="width:auto"/> <a href="#" onclick="removeExtra('+i+');return false" style="color:var(--err-tx)">✕</a></span></div>';
+        '<a href="#" title="Zoom ke layer" onclick="zoomLayer('+i+');return false">🎯</a> <input type="checkbox" '+(x.on?"checked":"")+' onchange="toggleExtra('+i+',this.checked)" style="width:auto"/> <a href="#" onclick="removeExtra('+i+');return false" style="color:var(--err-tx)">✕</a></span></div>';
     if(x.layer&&x.layer.setOpacity){
       baris+='<div class="row" style="gap:6px;align-items:center;margin-top:3px">'+
         '<span style="font-size:9px;color:var(--redup)">Transparansi</span>'+
@@ -1897,7 +1923,7 @@ function toggleFull(){
     var btn=document.createElement("button");btn.id="fullExit";btn.textContent="✕ Tutup Peta";btn.style.cssText="position:fixed;top:14px;right:14px;z-index:9999;background:var(--aksen);color:#fff;border:none;border-radius:20px;padding:8px 16px;font-weight:800;cursor:pointer";btn.onclick=toggleFull;document.body.appendChild(btn);
     S._full=true;
   } else {
-    wrap.style.position="relative";wrap.style.inset="";wrap.style.zIndex="";var mp=$("#map");mp.style.height="420px";
+    wrap.style.position="relative";wrap.style.inset="";wrap.style.zIndex="";var mp=$("#map");mp.style.height=TINGGI_PETA;
     var b=$("#fullExit");if(b)b.remove();S._full=false;
   }
   setTimeout(function(){if(_map)_map.invalidateSize();},150);
@@ -2007,7 +2033,8 @@ function initMap(){
   drawDataMarkers();
   if(S.showCollab)refreshCollabMap();
   if(S.myGps)toggleMyGps(true);
-  _map.on("click",function(e){ if(S._identify)identifyAt(e.latlng); });
+  _map.on("click",function(e){ if(S._pilihMode){ _map.panTo(e.latlng); return; } if(S._identify)identifyAt(e.latlng); });
+  S._pilihMode=null;
   setTimeout(function(){_map.invalidateSize();},200);
 }
 function drawDataMarkers(){
@@ -2134,6 +2161,7 @@ function toggleMyGps(on){
   toast("Mengaktifkan GPS…","info");
   _myGpsWatch=navigator.geolocation.watchPosition(function(pos){
     var la=pos.coords.latitude,ln=pos.coords.longitude,ac=pos.coords.accuracy||0;
+    S._gpsTerakhir={latitude:la,longitude:ln,accuracy:ac,altitude:pos.coords.altitude,t:Date.now()};
     if(!_map)return;
     if(!_myGpsMarker){
       var ss=S.session||{};
@@ -2848,7 +2876,7 @@ function bukaPmtiles_(rec,simpan){
           if(lyr.setOpacity)lyr.setOpacity(rec.opacity!=null?rec.opacity:1);
           var x={name:"PMTiles "+rec.nama,layer:lyr,on:rec.on!==false,type:"pmtiles",
                  opacity:rec.opacity!=null?rec.opacity:1,idb:rec.id,ukuran:rec.blob?rec.blob.size:0,
-                 url:rec.url||"",offline:!!rec.blob,info:(PMT_JENIS[h.tileType]||"?")+(gaya?", "+gaya:"")+", z"+h.minZoom+"–"+h.maxZoom};
+                 url:rec.url||"",offline:!!rec.blob,batas:(h.maxLon>h.minLon?[[h.minLat,h.minLon],[h.maxLat,h.maxLon]]:null),info:(PMT_JENIS[h.tileType]||"?")+(gaya?", "+gaya:"")+", z"+h.minZoom+"–"+h.maxZoom};
           if(x.on&&_map){lyr.addTo(_map);}
           _extraLayers.push(x);
           if(simpan){
@@ -4371,6 +4399,208 @@ function warnaStatusPeta(st){
   var v=getComputedStyle(document.documentElement).getPropertyValue("--qa-"+(st||"draf")).trim();
   return v||"#1b4d3e";
 }
+
+/* ==========================================================================
+   KONTROL PETA v2.2 — posisi saya, input titik bor/profil dari peta,
+   zoom ke layer / proyek
+   ========================================================================== */
+var TINGGI_PETA = "clamp(380px,64vh,760px)";
+function kontrolPetaHTML(){
+  var aktif=S.myGps?' on':'';
+  return '<div class="peta-kontrol" role="toolbar" aria-label="Kontrol peta">'+
+    '<button class="pk'+aktif+'" id="pkGps" onclick="petaPosisiSaya()" title="Posisi saya" aria-label="Posisi saya">'+
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>'+
+    '<button class="pk" onclick="petaZoomMenu()" title="Zoom ke layer / proyek" aria-label="Zoom ke layer">'+
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3"/></svg></button>'+
+    (bisaTulis()?
+      '<span class="pk-sep"></span>'+
+      '<button class="pk pk-isi" onclick="petaMulaiInput(\'bor\')" title="Titik bor baru di peta" aria-label="Titik bor baru"><span class="pk-ic">⊕</span><span class="pk-l">Bor</span></button>'+
+      '<button class="pk pk-isi pk-prof" onclick="petaMulaiInput(\'profil\')" title="Profil tanah baru di peta" aria-label="Profil tanah baru"><span class="pk-ic">▤</span><span class="pk-l">Profil</span></button>':'')+
+  '</div>'+
+  '<div class="peta-silang" id="petaSilang" aria-hidden="true"><span></span></div>'+
+  '<div class="peta-pilih" id="petaPilih"></div>'+
+  '<div class="peta-zoom" id="petaZoom"></div>';
+}
+
+/* ---------- Posisi saya ---------- */
+function petaPosisiSaya(){
+  var b=$("#pkGps");
+  if(S.myGps && _myGpsMarker && _map){
+    var ll=_myGpsMarker.getLatLng(), c=_map.getCenter();
+    if(_map.latLngToContainerPoint(ll).distanceTo(_map.latLngToContainerPoint(c))<12 && _map.getZoom()>=16){
+      toggleMyGps(false); if(b) b.classList.remove("on"); var cb=$("#myGps"); if(cb) cb.checked=false;
+      toast("Pelacakan posisi dimatikan.","info"); return;
+    }
+    S._followGps=true; _map.setView(ll, Math.max(_map.getZoom(),17)); return;
+  }
+  S._followGps=true; toggleMyGps(true); if(b) b.classList.add("on");
+  var cb2=$("#myGps"); if(cb2) cb2.checked=true;
+}
+
+/* ---------- Input titik bor / profil dari peta ---------- */
+function petaMulaiInput(jenis){
+  if(bacaSaja()) return tolakTulis();
+  if(!_map) return;
+  S._pilihMode=jenis; petaZoomTutup();
+  var sil=$("#petaSilang"); if(sil) sil.classList.add("on");
+  var label=jenis==="profil"?"profil tanah":"titik bor";
+  var p=$("#petaPilih");
+  p.innerHTML='<div class="pp-judul">'+(jenis==="profil"?"▤":"⊕")+' Lokasi '+label+' baru</div>'+
+    '<div class="pp-ket">Gunakan GPS di lokasi, atau geser peta / ketuk peta hingga titik silang tepat di lokasi.</div>'+
+    '<div class="pp-aksi"><button class="btn btn-p btn-k" onclick="petaPakaiGps()">📍 Posisi GPS saya</button>'+
+    '<button class="btn btn-s btn-k" onclick="petaPakaiTengah()">✛ Titik silang</button>'+
+    '<button class="btn btn-s btn-k" onclick="petaBatalInput()">Batal</button></div>'+
+    '<div class="pp-koor" id="ppKoor"></div>';
+  p.classList.add("on");
+  petaTampilKoor();
+  _map.on("move", petaTampilKoor);
+}
+function petaTampilKoor(){
+  var el=$("#ppKoor"); if(!el||!_map) return;
+  var c=_map.getCenter(), t=tugasTerdekat(c.lat,c.lng,S._pilihMode);
+  el.innerHTML='Titik silang: '+c.lat.toFixed(6)+', '+c.lng.toFixed(6)+(t?' · dekat rencana <b>'+esc(t.t.kode)+'</b> ('+Math.round(t.d)+' m)':'');
+}
+function petaBatalInput(){
+  S._pilihMode=null;
+  var sil=$("#petaSilang"); if(sil) sil.classList.remove("on");
+  var p=$("#petaPilih"); if(p){ p.classList.remove("on"); p.innerHTML=""; }
+  if(_map) _map.off("move", petaTampilKoor);
+}
+function petaPakaiTengah(){
+  var c=_map.getCenter(), j=S._pilihMode;
+  petaBatalInput();
+  bukaFormDariPeta(j, c.lat, c.lng, null, "peta");
+}
+function petaPakaiGps(){
+  if(!navigator.geolocation){ toast("Perangkat tidak mendukung GPS.","err"); return; }
+  var j=S._pilihMode;
+  var g=S._gpsTerakhir;
+  if(S.myGps && g && Date.now()-g.t<10000){ // pelacakan aktif: pakai posisi terbaru, tanpa menunggu
+    petaBatalInput();
+    if(g.accuracy>30) toast("Akurasi GPS ±"+Math.round(g.accuracy)+" m — sebaiknya tunggu sinyal lebih baik lalu tekan Ambil GPS di formulir.","info");
+    bukaFormDariPeta(j, g.latitude, g.longitude, g, "gps"); return;
+  }
+  toast("Mengunci posisi GPS…","info");
+  navigator.geolocation.getCurrentPosition(function(pos){
+    petaBatalInput();
+    var c=pos.coords;
+    if(c.accuracy>30) toast("Akurasi GPS ±"+Math.round(c.accuracy)+" m — sebaiknya tunggu sinyal lebih baik lalu tekan Ambil GPS di formulir.","info");
+    bukaFormDariPeta(j, c.latitude, c.longitude, c, "gps");
+  }, function(e){ toast("GPS gagal: "+e.message+". Gunakan titik silang di peta.","err"); }, {enableHighAccuracy:true, timeout:20000, maximumAge:5000});
+}
+/** Tugas rencana terdekat (belum selesai) yang boleh dikerjakan pengguna ini. */
+function tugasTerdekat(lat, lng, jenis){
+  var amb=aturanQa().ambang, me=idSaya(), best=null;
+  (S.tugas||[]).forEach(function(t){
+    if(!t.lat||!t.lng||t.status==="selesai"||t.status==="batal") return;
+    if(jenis && (t.jenis||"bor")!==jenis) return;
+    if(S.proyekAktif && t.proyekId!==S.proyekAktif) return;
+    if(t.petugas && t.petugas!==me && !bisaKelola()) return;
+    var d=jarakM(lat,lng,t.lat,t.lng);
+    if(d<=amb && (!best||d<best.d)) best={t:t,d:d};
+  });
+  return best;
+}
+function bukaFormDariPeta(jenis, lat, lng, coords, sumber){
+  lat=+(+lat).toFixed(6); lng=+(+lng).toFixed(6);
+  var dekat=tugasTerdekat(lat,lng,jenis), t=dekat?dekat.t:null;
+  if(t && t.status==="rencana"){ t.status="dikerjakan"; try{ simpanTugasLokal(); }catch(e){}
+    if(navigator.onLine) call("statusTugas", S.ss, {id:t.id, status:"dikerjakan"}).catch(function(){}); }
+  var pid=t?t.proyekId:(S.proyekAktif||"");
+  if(jenis==="profil"){
+    S.pEditingId=null; S.pForm=emptyProfil();
+    S.pForm.latitude=lat; S.pForm.longitude=lng; S.pForm.proyekId=pid; S.pForm.surveyor=namaSaya();
+    if(t){ S.pForm.pedonNo=t.kode; S.pForm.tugasId=t.id; }
+    if(coords && coords.altitude!=null) S.pForm.ketinggian=String(Math.round(coords.altitude));
+    var pp=proyekById(pid); if(pp && pp.lokasi && !S.pForm.lokasi) S.pForm.lokasi=pp.lokasi;
+    S.pHorizons=[]; S.pLab=[]; S.pHzDraft=emptyPHz(); S.pForm._openDb=false;
+    go("profil");
+  } else {
+    S.editingId=null; S.form=emptyForm();
+    S.form.latitude=lat; S.form.longitude=lng; S.form.gps=lat+", "+lng; S.form.proyekId=pid;
+    if(coords && coords.altitude!=null) S.form.altitude=Math.round(coords.altitude);
+    if(!S.form.surveyorName) S.form.surveyorName=namaSaya();
+    var p=proyekById(pid); if(p && p.pt && !S.form.perusahaan) S.form.perusahaan=p.pt;
+    if(t){ S.form.borId=t.kode; S.form.tugasId=t.id; }
+    S.horizons=[]; S.hzDraft=emptyHz(); S.step=1;
+    go("form");
+  }
+  var pesan=(sumber==="gps"?"📍 Koordinat GPS":"✛ Koordinat dari peta")+" terisi ("+lat+", "+lng+")";
+  if(t) pesan+=" · terhubung ke rencana "+t.kode+" ("+Math.round(dekat.d)+" m)";
+  if(sumber==="peta") pesan+=". Di lapangan, tekan Ambil GPS untuk koordinat sebenarnya.";
+  toast(pesan, "ok");
+}
+
+/* ---------- Zoom ke layer / proyek ---------- */
+function batasTitik(list){
+  var b=null;
+  list.forEach(function(r){ var la=num(r.latitude!=null?r.latitude:r.lat), lo=num(r.longitude!=null?r.longitude:r.lng);
+    if(!la||!lo) return; if(!b) b=L.latLngBounds([la,lo],[la,lo]); else b.extend([la,lo]); });
+  return b;
+}
+function batasLayer(x){
+  try{
+    if(x.batas) return L.latLngBounds(x.batas);
+    if(x.layer && x.layer.getBounds){ var b=x.layer.getBounds(); if(b && b.isValid && b.isValid()) return b; }
+    if(x.layer && x.layer.options && x.layer.options.bounds) return L.latLngBounds(x.layer.options.bounds);
+  }catch(e){}
+  return null;
+}
+function batasAoi(p){ try{ return p&&p.aoi ? L.geoJSON(p.aoi).getBounds() : null; }catch(e){ return null; } }
+function targetZoom(){
+  var t=[], akt=proyekById(S.proyekAktif);
+  var rec=(S.records||[]).filter(dalamProyekAktif), pro=(S.profils||[]).filter(dalamProyekAktif);
+  var tg=(S.tugas||[]).filter(function(x){ return !S.proyekAktif || x.proyekId===S.proyekAktif; });
+  if(akt){
+    var b=batasAoi(akt); var semua=batasTitik(rec.concat(pro).concat(tg));
+    if(b && semua) b=L.latLngBounds(b.getSouthWest(),b.getNorthEast()).extend(semua); else b=b||semua;
+    t.push({k:"proyek",ic:"📁",l:"Proyek aktif: "+(akt.kode||akt.nama),s:(akt.aoi?"batas area + ":"")+(rec.length+pro.length)+" data, "+tg.length+" rencana",b:b});
+  }
+  (S.proyek||[]).filter(function(p){ return p.id!==S.proyekAktif && p.status!=="arsip"; }).forEach(function(p){
+    var b=batasAoi(p)||batasTitik((S.records||[]).filter(function(r){ return r.proyekId===p.id; }).concat((S.tugas||[]).filter(function(x){ return x.proyekId===p.id; })));
+    if(b) t.push({k:"p:"+p.id,ic:"📁",l:(p.kode?p.kode+" · ":"")+p.nama,s:"proyek lain",b:b,proyek:p.id});
+  });
+  t.push({k:"bor",ic:"⊕",l:"Titik bor",s:rec.length+" titik"+(S.proyekAktif?" (proyek aktif)":""),b:batasTitik(rec)});
+  t.push({k:"profil",ic:"▤",l:"Profil tanah",s:pro.length+" profil",b:batasTitik(pro)});
+  var tgA=tg.filter(function(x){ return x.status!=="selesai"&&x.status!=="batal"; });
+  t.push({k:"tugas",ic:"📌",l:"Rencana titik belum selesai",s:tgA.length+" titik",b:batasTitik(tgA)});
+  var saya=tugasSaya().filter(function(x){ return !S.proyekAktif || x.proyekId===S.proyekAktif; });
+  if(saya.length) t.push({k:"saya",ic:"👷",l:"Tugas saya",s:saya.length+" titik",b:batasTitik(saya)});
+  (_extraLayers||[]).forEach(function(x,i){ var b=batasLayer(x); t.push({k:"x:"+i,ic:"🗂️",l:x.name,s:x.on?"layer tampil":"layer tersembunyi",b:b,lyr:i}); });
+  if(_myGpsMarker) t.push({k:"gps",ic:"📍",l:"Posisi saya",s:"",b:L.latLngBounds(_myGpsMarker.getLatLng(),_myGpsMarker.getLatLng()),titik:true});
+  t.push({k:"id",ic:"🇮🇩",l:"Seluruh Indonesia",s:"",b:L.latLngBounds([-11,94.5],[6.5,141.5])});
+  return t;
+}
+function petaZoomMenu(){
+  var el=$("#petaZoom"); if(!el) return;
+  if(el.classList.contains("on")){ petaZoomTutup(); return; }
+  S._zoomT=targetZoom();
+  el.innerHTML='<div class="pz-judul"><span>Zoom ke…</span><button class="ikon-btn" onclick="petaZoomTutup()" aria-label="Tutup">✕</button></div>'+
+    S._zoomT.map(function(z,i){
+      var ok=!!z.b;
+      return '<button class="pz-it" '+(ok?'':'disabled')+' onclick="petaZoomKe('+i+')"><span class="pz-ic">'+z.ic+'</span><span class="pz-tx"><b>'+esc(z.l)+'</b>'+
+        (z.s||!ok?'<span>'+esc(ok?z.s:"tidak ada data berkoordinat")+'</span>':'')+'</span></button>';
+    }).join("");
+  el.classList.add("on");
+}
+function petaZoomTutup(){ var el=$("#petaZoom"); if(el){ el.classList.remove("on"); el.innerHTML=""; } }
+function petaZoomKe(i){
+  var z=(S._zoomT||[])[i]; if(!z||!z.b||!_map) return;
+  petaZoomTutup();
+  if(z.proyek){ setProyekAktif(z.proyek, true); try{ drawDataMarkers(); }catch(e){} perbaruiKepala(); }
+  if(z.lyr!==undefined){ var x=_extraLayers[z.lyr]; if(x && !x.on){ toggleExtra(z.lyr,true); refreshGisPanel(); } }
+  S._followGps=false;
+  zoomBatas(z.b, z.titik);
+}
+function zoomBatas(b, titik){
+  try{
+    var sw=b.getSouthWest(), ne=b.getNorthEast();
+    if(titik || (Math.abs(sw.lat-ne.lat)<1e-6 && Math.abs(sw.lng-ne.lng)<1e-6)) _map.setView(b.getCenter(), 17);
+    else _map.fitBounds(b, {padding:[36,36], maxZoom:18});
+  }catch(e){}
+}
+function zoomLayer(i){ var x=(_extraLayers||[])[i]; var b=x&&batasLayer(x); if(!b){ toast("Batas layer ini tidak diketahui.","info"); return; }
+  if(!x.on){ toggleExtra(i,true); refreshGisPanel(); } zoomBatas(b); }
 
 /* ===== BOOT ===== */
 function boot(){
