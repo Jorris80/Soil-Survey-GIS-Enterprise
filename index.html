@@ -288,7 +288,7 @@ var OPSI = {"fisiografi": ["Aluvial (< 10m)", "Teras (< 10 m)", "Plain (0 - 50 m
 /* ===== IDENTITAS & VERSI APLIKASI ===== */
 var APP = {
   nama: "Soil Survey GIS",
-  versi: "2.0.0",
+  versi: "2.1.0",
   build: "2026-12-14",
   penyedia: "",            // diisi penyedia: nama badan usaha
   kontak: "",              // diisi penyedia: email / WhatsApp dukungan
@@ -320,7 +320,7 @@ function emptyForm(){return{
   altitude:0,jenisTanah:"",teksturTopsoil:"",teksturSubsoil:"",fotos:[],fotoJudul:[],
   pH_H2O_Topsoil:"",pH_H2O_Subsoil:"",pH_H2O2_Topsoil:"",pH_H2O2_Subsoil:"",
   ecTopsoil:"",ecSubsoil:"",tdsTopsoil:"",tdsSubsoil:"",
-  pH_HCL_Topsoil:"",pH_HCL_Subsoil:"",salinitasTopsoil:"",salinitasSubsoil:"",notes:""
+  pH_HCL_Topsoil:"",pH_HCL_Subsoil:"",salinitasTopsoil:"",salinitasSubsoil:"",salinitasSatuan:"ppt",notes:""
 };}
 function emptyHz(){return{
   depthFrom:0,depthTo:0,horizonName:"",horizonSuffix:"",
@@ -424,6 +424,30 @@ function selField(field,label,val,opsi){
   }).join("");
   return '<div><label class="lbl">'+esc(label)+'</label>'+
     '<select class="in" onchange="setField(\''+field+'\',this.value)">'+o+'</select></div>';
+}
+/* ---------- Satuan salinitas: ppt | ppm | ppt+ppm (isi ppt, ppm otomatis) ---------- */
+function satuanNorm(u){ u=String(u||"").toLowerCase().replace(/\s/g,""); return (u==="ppm"||u==="ppt+ppm")?u:"ppt"; }
+function satuanInput(u){ return satuanNorm(u)==="ppm"?"ppm":"ppt"; }
+function satuanLabel(u){ u=satuanNorm(u); return u==="ppt+ppm"?"ppt / ppm":u; }
+/** Format nilai salinitas untuk laporan sesuai satuan pilihan. 1 ppt = 1.000 ppm. */
+function fmtSalinitas(v, u){
+  if(v===undefined||v===null||String(v).trim()==="") return "";
+  u=satuanNorm(u);
+  if(u!=="ppt+ppm") return String(v);
+  var x=parseFloat(String(v).replace(",","."));
+  if(!isFinite(x)) return String(v);
+  var ppm=Math.round(x*1000*100)/100;
+  return String(v)+" ppt / "+ppm.toLocaleString("id-ID")+" ppm";
+}
+function pilihSatuanSalinitas(u){
+  u=satuanNorm(u);
+  function op(v,l){ return '<option value="'+v+'"'+(u===v?" selected":"")+'>'+l+'</option>'; }
+  return '<div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">'+
+    '<label class="lbl" style="margin:0">Satuan salinitas</label>'+
+    '<select class="in" style="width:auto;padding:6px 9px" onchange="S.form.salinitasSatuan=this.value;var m=$(\'#main\');if(m)m.innerHTML=viewFor(S.tab)">'+
+      op("ppt","ppt (bagian per seribu)")+op("ppm","ppm (bagian per juta)")+op("ppt+ppm","ppt & ppm — isi ppt, ppm dihitung otomatis")+
+    '</select>'+
+    '<span class="hint" style="margin:0">Berlaku untuk topsoil, subsoil, dan horizon. 1 ppt = 1.000 ppm.</span></div>';
 }
 function inField(field,label,val,type,ph){
   return '<div><label class="lbl">'+esc(label)+'</label>'+
@@ -699,9 +723,10 @@ function viewForm(){
     '<div class="grid g2" style="margin-top:4px">'+
       inField("pH_HCL_Topsoil","pH HCl Topsoil",f.pH_HCL_Topsoil,"number")+
       inField("pH_HCL_Subsoil","pH HCl Subsoil",f.pH_HCL_Subsoil,"number")+
-      inField("salinitasTopsoil","Salinitas Topsoil (ppt)",f.salinitasTopsoil,"number")+
-      inField("salinitasSubsoil","Salinitas Subsoil (ppt)",f.salinitasSubsoil,"number")+
+      inField("salinitasTopsoil","Salinitas Topsoil ("+satuanInput(f.salinitasSatuan)+")",f.salinitasTopsoil,"number")+
+      inField("salinitasSubsoil","Salinitas Subsoil ("+satuanInput(f.salinitasSatuan)+")",f.salinitasSubsoil,"number")+
     '</div>'+
+    pilihSatuanSalinitas(f.salinitasSatuan)+
     '<div class="hint">Baris ini hanya muncul di laporan bila diisi.</div>'+
     '</div></div>'+
     '<div class="sep">'+inField("notes","Catatan",f.notes)+'</div>';
@@ -792,7 +817,7 @@ function hzSection(){
       inField("__hz_phcl","pH HCl",d.pH_HCL,"number")+
       inField("__hz_ec","EC",d.ec,"number")+
       inField("__hz_tds","TDS",d.tds,"number")+
-      inField("__hz_sal","Salinitas (ppt)",d.salinitas,"number")+
+      inField("__hz_sal","Salinitas ("+satuanInput((S.form||{}).salinitasSatuan)+")",d.salinitas,"number")+
     '</div>'+
     '<div class="hint">pH HCl & Salinitas opsional — kolomnya hanya muncul di laporan bila ada datanya.</div>'+
     inField("__hz_ket","Keterangan",d.keterangan)+
@@ -1634,7 +1659,7 @@ function borReportHTML(r,newPage){
   }
   function adaIsi(kunci){return hz.some(function(h){var v=h[kunci];return v!==undefined&&v!==null&&String(v).trim()!=="";});}
   var adaHcl=adaIsi("pH_HCL"), adaSal=adaIsi("salinitas");
-  var hzRows=hz.map(function(h){return '<tr><td style="text-align:center">'+esc((h.horizonName||"")+(h.horizonSuffix||""))+'</td><td style="text-align:center;white-space:nowrap">'+fmtDepth(h.depthFrom,h.depthTo)+'</td><td>'+esc(mun(h,"warnaMatrik")||"-")+'</td><td>'+esc(mun(h,"warnaKaratan")||"-")+'</td><td>'+esc(mun(h,"warnaCampuran")||"-")+'</td><td>'+esc(h.texture||"-")+'</td><td>'+esc(h.consistency||"-")+'</td><td style="text-align:center">'+esc(h.gravelPercent||"-")+'</td><td style="text-align:center">'+esc(h.pH_H2O||"-")+'</td><td style="text-align:center">'+esc(h.pH_H2O2||"-")+'</td>'+(adaHcl?'<td style="text-align:center">'+esc(h.pH_HCL||"-")+'</td>':'')+'<td style="text-align:center">'+esc(h.ec||"-")+'</td><td style="text-align:center">'+esc(h.tds||"-")+'</td>'+(adaSal?'<td style="text-align:center">'+esc(h.salinitas||"-")+'</td>':'')+'<td>'+esc(h.keterangan||"")+'</td></tr>';}).join("");
+  var hzRows=hz.map(function(h){return '<tr><td style="text-align:center">'+esc((h.horizonName||"")+(h.horizonSuffix||""))+'</td><td style="text-align:center;white-space:nowrap">'+fmtDepth(h.depthFrom,h.depthTo)+'</td><td>'+esc(mun(h,"warnaMatrik")||"-")+'</td><td>'+esc(mun(h,"warnaKaratan")||"-")+'</td><td>'+esc(mun(h,"warnaCampuran")||"-")+'</td><td>'+esc(h.texture||"-")+'</td><td>'+esc(h.consistency||"-")+'</td><td style="text-align:center">'+esc(h.gravelPercent||"-")+'</td><td style="text-align:center">'+esc(h.pH_H2O||"-")+'</td><td style="text-align:center">'+esc(h.pH_H2O2||"-")+'</td>'+(adaHcl?'<td style="text-align:center">'+esc(h.pH_HCL||"-")+'</td>':'')+'<td style="text-align:center">'+esc(h.ec||"-")+'</td><td style="text-align:center">'+esc(h.tds||"-")+'</td>'+(adaSal?'<td style="text-align:center">'+esc(fmtSalinitas(h.salinitas,r.salinitasSatuan)||"-")+'</td>':'')+'<td>'+esc(h.keterangan||"")+'</td></tr>';}).join("");
   var kolHz=12+(adaHcl?1:0)+(adaSal?1:0);
   function baris(l,v){return '<tr><td class="k">'+l+'</td><td>:</td><td class="v">'+esc(v||"-")+'</td></tr>';}
   /* Baris gambut hanya dicetak bila titik bor memang dijumpai lapisan gambut. */
@@ -1703,10 +1728,10 @@ function borReportHTML(r,newPage){
       '<tr><td>TDS</td><td style="text-align:center">'+esc(r.tdsTopsoil||"-")+'</td><td style="text-align:center">'+esc(r.tdsSubsoil||"-")+'</td></tr>'+
       /* Baris opsional: hanya tercetak bila salah satu sisi terisi. */
       barisOpsi("pH HCl",r.pH_HCL_Topsoil,r.pH_HCL_Subsoil)+
-      barisOpsi("Salinitas (ppt)",r.salinitasTopsoil,r.salinitasSubsoil)+
+      barisOpsi("Salinitas ("+satuanLabel(r.salinitasSatuan)+")",fmtSalinitas(r.salinitasTopsoil,r.salinitasSatuan),fmtSalinitas(r.salinitasSubsoil,r.salinitasSatuan))+
     '</tbody></table>'+
     '<div class="sect">Deskripsi Horizon</div>'+
-    '<table class="hz"><thead><tr><th>Horizon</th><th>Kedalaman<br/>(cm)</th><th>Warna<br/>Matrik</th><th>Warna<br/>Karatan</th><th>Warna<br/>Campuran</th><th>Tekstur</th><th>Konsistensi</th><th>Gravel<br/>%</th><th>pH<br/>H₂O</th><th>pH<br/>H₂O₂</th>'+(adaHcl?'<th>pH<br/>HCl</th>':'')+'<th>EC</th><th>TDS</th>'+(adaSal?'<th>Salinitas<br/>(ppt)</th>':'')+'<th>Keterangan</th></tr></thead><tbody>'+(hzRows||'<tr><td colspan="'+kolHz+'" style="text-align:center;color:#888">Belum ada horizon</td></tr>')+'</tbody></table>'+
+    '<table class="hz"><thead><tr><th>Horizon</th><th>Kedalaman<br/>(cm)</th><th>Warna<br/>Matrik</th><th>Warna<br/>Karatan</th><th>Warna<br/>Campuran</th><th>Tekstur</th><th>Konsistensi</th><th>Gravel<br/>%</th><th>pH<br/>H₂O</th><th>pH<br/>H₂O₂</th>'+(adaHcl?'<th>pH<br/>HCl</th>':'')+'<th>EC</th><th>TDS</th>'+(adaSal?'<th>Salinitas<br/>('+esc(satuanLabel(r.salinitasSatuan))+')</th>':'')+'<th>Keterangan</th></tr></thead><tbody>'+(hzRows||'<tr><td colspan="'+kolHz+'" style="text-align:center;color:#888">Belum ada horizon</td></tr>')+'</tbody></table>'+
     (r.notes?'<div style="margin-top:10px;font-size:10px"><b>Catatan:</b> '+esc(r.notes)+'</div>':"")+
     /* Tanda tangan menutup HALAMAN 1, didorong ke sudut kanan bawah. */
     '<div class="sign"><div class="box">Surveyor Tanah,<div class="sign-name">'+esc(r.surveyorName||"________________")+'</div><div class="sign-role">Surveyor Lapangan</div></div></div>'+
@@ -3405,7 +3430,7 @@ var LABEL_FIELD = {
   vegetasi:"Vegetasi",kedalamanEfektif:"Kedalaman efektif",airTanah:"Air tanah",drainase:"Drainase",epipedon:"Epipedon",klasifikasi:"Klasifikasi",
   jenisTanah:"Jenis tanah",teksturTopsoil:"Tekstur topsoil",teksturSubsoil:"Tekstur subsoil",pH_H2O_Topsoil:"pH H₂O topsoil",pH_H2O_Subsoil:"pH H₂O subsoil",
   pH_H2O2_Topsoil:"pH H₂O₂ topsoil",pH_H2O2_Subsoil:"pH H₂O₂ subsoil",ecTopsoil:"EC topsoil",ecSubsoil:"EC subsoil",notes:"Catatan",horizons:"Lapisan horizon",
-  kedalamanGambut:"Kedalaman gambut",jenisGambut:"Kelas gambut",kematanganGambut:"Kematangan gambut",foto:"Foto",fotoJudul:"Judul foto",
+  kedalamanGambut:"Kedalaman gambut",salinitasTopsoil:"Salinitas topsoil",salinitasSubsoil:"Salinitas subsoil",salinitasSatuan:"Satuan salinitas",jenisGambut:"Kelas gambut",kematanganGambut:"Kematangan gambut",foto:"Foto",fotoJudul:"Judul foto",
   proyekId:"Proyek",tugasId:"Tugas",pedonNo:"No. pedon",lokasi:"Lokasi",klasUsda:"Klasifikasi USDA",labRows:"Data lab",catatan:"Catatan",
   _status:"Status QA",catatan_qa:"Catatan QA",_ringkas:"Ringkasan",_snapshot:"Data saat dihapus"
 };
@@ -4999,7 +5024,7 @@ GIO.BOR = [
   ["pH_H2O2_Topsoil","PH_H2O2_T","C"],["pH_H2O2_Subsoil","PH_H2O2_S","C"],
   ["pH_HCL_Topsoil","PH_HCL_TOP","C"],["pH_HCL_Subsoil","PH_HCL_SUB","C"],
   ["ecTopsoil","EC_TOP","C"],["ecSubsoil","EC_SUB","C"],["tdsTopsoil","TDS_TOP","C"],["tdsSubsoil","TDS_SUB","C"],
-  ["salinitasTopsoil","SAL_TOP","C"],["salinitasSubsoil","SAL_SUB","C"],["notes","CATATAN","C"]
+  ["salinitasTopsoil","SAL_TOP","C"],["salinitasSubsoil","SAL_SUB","C"],["salinitasSatuan","SAL_SATUAN","C"],["notes","CATATAN","C"]
 ];
 GIO.HZ = [
   ["borId","BOR_ID","C",0,"bor"],["_urut","URUTAN","N",0],
